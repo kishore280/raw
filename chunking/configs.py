@@ -32,6 +32,13 @@ class CharConfig(_Frozen):
         return self
 
 
+class StructureConfig(_Frozen):
+    """Cut at the headings (# lines) of the page. A section longer than max_chars is cut again (Recursive)."""
+
+    method: Literal["Structure"] = "Structure"
+    max_chars: int = Field(gt=0)
+
+
 class HierarchicalConfig(_Frozen):
     """Big parent chunks, and small child chunks cut inside each parent. Index the children, read the parents."""
 
@@ -77,4 +84,4 @@ class PropositionConfig(_Frozen):
     model: str = "anthropic/claude-haiku-5.5"
 
 
-ChunkConfig = FixedConfig | CharConfig | HierarchicalConfig | TokenBasedConfig | SemanticConfig | PropositionConfig
+ChunkConfig = FixedConfig | CharConfig | StructureConfig | HierarchicalConfig | TokenBasedConfig | SemanticConfig | PropositionConfig

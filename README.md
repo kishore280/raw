@@ -38,6 +38,7 @@ One config type for each kind of method (see `chunking/configs.py`):
 
 - `FixedConfig`: fixed size, no overlap
 - `CharConfig(method=...)`: `"Fixed-Overlap"`, `"Sentence"`, `"Paragraph"`, `"Recursive"`
+- `StructureConfig`: cuts at the headings of the page; a long section is cut again
 - `TokenBasedConfig`: size counted in tokens
 - `SemanticConfig`: cuts where the meaning changes (small embedding model)
 - `PropositionConfig`: a model on OpenRouter rewrites each passage as short facts (no position). Put `OPENROUTER_API_KEY` in `.env` (see `.env.example`). Slow on free models, about 37 s for each passage

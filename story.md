@@ -385,3 +385,22 @@ What the numbers say:
 The six modules now live in the `chunking/` package, and the tests live in `tests/`. `chunking.py` became `chunking/splitters.py`. The old names in the text above (`chunking.py`, `loaders.py`, ...) were updated to the new paths.
 
 One trap: the tests found the book with `Path(__file__).parent`. After the move, that points at `tests/`, so the real-book tests would have been skipped with no error. We changed it to `.parent.parent` and checked that 0 tests are skipped.
+
+## Fix 11: structure chunking (cut at headings)
+
+`pymupdf4llm` writes the book headings as `#` lines (chapter `##`, section `####`, subsection `#####`). `StructureConfig(max_chars)` cuts the page before each heading.
+
+- A heading with no text under it joins the next section. This is one rule, not a special case: a cut is made only when the text since the last cut has a body line.
+- A section longer than `max_chars` is cut again with Recursive, and its parts keep their exact position. A page with no headings is one piece (or Recursive pieces when long). An empty page gives no piece, like the other methods (the first run crashed on one: an empty `Chunk` is not allowed).
+- Whole book, exact: `None = 0`, `wrong = 0`. Max 1000: 2,034 chunks, median 737 chars, 89 chunks under 100 chars. Max 2000: 1,213 chunks, median 1,098, 36 under 100.
+- A chunk's `section` is still the page-level section from the PDF outline. The heading inside the text can be deeper. We did not change that.
+
+## Check: tables and equations
+
+We compared the extracted text with the rendered page.
+
+- **Data tables are good.** 32 pages have real pipe tables with 3 or more columns. Page 47 holds the table X, Y, Z, P(X,Y,Z): the numbers are correct.
+- **Numbered equations look like tables.** Page 41 turns equations (2.1) to (2.4) into a two-column table. The words are kept, but spaces around the italic symbols are lost ("if and only ifB").
+- **Fractions and matrices are broken.** The page 179 formula `beta(s) = [1/(1+1), 1/(1+1)] = [1/2, 1/2]` came out as `beta ( s ) = <U+FFFD> 1+1 , 1+1 <U+FFFD> <U+FFFD> 2 , 1 2 <U+FFFD>`. The tool puts these formulas in "picture text" blocks.
+- **How much:** 439 of 700 pages have picture-text blocks. They hold 13.8% of the text (183,798 of 1,334,774 characters). 1,458 broken characters (U+FFFD) sit on 162 pages.
+- **We did not fix this.** It is a limit of the PDF text layer, not of the chunker. A fix needs a formula-reading model (such as marker or nougat), which is heavy and does not fit on this disk. We keep the text as it is, because dropping it would lose detail. Search for words will work. Search for a formula will not.

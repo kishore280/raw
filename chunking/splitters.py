@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from typing import Callable, NamedTuple, Protocol
 
@@ -14,6 +15,7 @@ from chunking.configs import (
     HierarchicalConfig,
     PropositionConfig,
     SemanticConfig,
+    StructureConfig,
     TokenBasedConfig,
 )
 from chunking.loaders import CACHE_DIR, load_pdf_cached
@@ -77,6 +79,39 @@ class HierarchicalSplitter:
             for child in self._children.split(parent.text):
                 start = None if parent.start is None or child.start is None else parent.start + child.start
                 pieces.append(Piece(child.text, start, parent=parent_index))
+        return pieces
+
+
+_HEADING = re.compile(r"^#{1,6} ", re.MULTILINE)
+
+
+def _has_body(text: str) -> bool:
+    return any(line.strip() and not line.startswith("#") for line in text.split(chr(10)))
+
+
+class StructureSplitter:
+    """Cuts the page before each heading. A heading with no text under it joins the next section.
+    A section longer than max_chars is cut again, and its parts keep their exact position."""
+
+    def __init__(self, max_chars: int, long_sections: Splitter) -> None:
+        self._max_chars = max_chars
+        self._long_sections = long_sections
+
+    def split(self, text: str) -> list[Piece]:
+        if not text.strip():
+            return []
+        cuts = [0]
+        for heading in _HEADING.finditer(text):
+            if heading.start() > 0 and _has_body(text[cuts[-1]:heading.start()]):
+                cuts.append(heading.start())
+        pieces: list[Piece] = []
+        for start, end in zip(cuts, cuts[1:] + [len(text)]):
+            section = text[start:end]
+            if len(section) <= self._max_chars:
+                pieces.append(Piece(section, start))
+                continue
+            for part in self._long_sections.split(section):
+                pieces.append(Piece(part.text, None if part.start is None else start + part.start))
         return pieces
 
 
@@ -144,6 +179,9 @@ def build_splitter(config: ChunkConfig) -> Splitter:
             ))
         case CharConfig():
             return LocatingSplitter(_char_splitter(config))
+        case StructureConfig():
+            long_sections = CharConfig(method="Recursive", max_chars=config.max_chars)
+            return StructureSplitter(config.max_chars, build_splitter(long_sections))
         case HierarchicalConfig():
             parents = CharConfig(method="Recursive", max_chars=config.parent_max_chars)
             children = CharConfig(
