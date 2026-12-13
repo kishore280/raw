@@ -38,6 +38,7 @@ One config type for each kind of method (see `configs.py`):
 - `CharConfig(method=...)`: `"Fixed-Overlap"`, `"Sentence"`, `"Paragraph"`, `"Recursive"`
 - `TokenBasedConfig`: size counted in tokens
 - `SemanticConfig`: cuts where the meaning changes (small embedding model)
+- `PropositionConfig`: a model on OpenRouter rewrites each passage as short facts (no position). Put `OPENROUTER_API_KEY` in `.env` (see `.env.example`). Slow on free models, about 37 s for each passage
 - `HierarchicalConfig`: big parent chunks with small child chunks inside them (`parent_id`)
 
 ## Tests
@@ -46,3 +47,7 @@ One config type for each kind of method (see `configs.py`):
 pytest
 pyright
 ```
+
+## Book
+
+`corpus/dm.pdf` is the book *Algorithms for Decision Making* (MIT Press), licensed CC BY-NC-ND. It is shared here unchanged, for non-commercial use, with credit to its authors.

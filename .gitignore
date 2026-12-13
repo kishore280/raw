@@ -5,10 +5,10 @@ __pycache__/
 .pytest_cache/
 *.pyc
 
-# the book: a 12 MB third-party PDF (CC BY-NC-ND), not ours to republish
-corpus/
-
 # build output
 *.egg-info/
 build/
 dist/
+
+# secrets
+.env

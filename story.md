@@ -310,6 +310,27 @@ The check above showed that the layout model's header/footer switch is not relia
   - Section headers on odd pages (like `16.5. bayes-adaptive markov decision processes 329`) mostly stay. Each section spans only a few pages, so the line does not repeat 5 times.
 - 80 tests pass. Pyright shows 0 errors.
 
+## Fix 9: Proposition chunking, built on OpenRouter
+
+The local model did not fit on the disk (see above), and the user has no Anthropic key. So the model call goes to OpenRouter, which speaks the OpenAI format. We use plain `httpx`: no new SDK.
+
+- `PropositionConfig(passage_max_chars=1500, model=...)`. The page is cut into passages (Recursive), and the model turns each passage into facts. One call for each passage.
+- The model answers with a strict JSON schema, so there is no text to parse. The prompt says: one fact each, replace pronouns, keep numbers and names, add nothing.
+- A fact is rewritten text, so `start_index` is `None`. The page and the section stay. This is the same rule as for any rewritten text.
+- The key is in `.env` (ignored by git). `.env.example` shows the name. A real environment variable wins over the file.
+- Tests use a fake model and a fake HTTP transport. They need no network and no key.
+
+### The real test: 5 passages (pages 60, 200, 250, 351, 450)
+
+- `anthropic/claude-haiku-5.5` returned **403** on all 5 calls: the account has no credits. Nothing was charged.
+- `meta/muse-ember-1.1:free` worked on all 5: 30, 13, 17, 11, and 19 facts.
+- The facts name their subject ("in Exercise 8.3 ...") and keep numbers (100 x 5 = 500). They make sense alone.
+- Flaws: some facts hold formula fragments, and a few are worded oddly. We did not measure retrieval quality.
+- **Speed: 19 to 46 s for each passage, 37 s on average.** The book has about 4,000 passages, so a full run takes many hours. Fast enough for one chapter, not for the book.
+- Open choices: add about $5 of credit (Haiku would take minutes), try a faster free model such as Gemma, or run it on chosen chapters only.
+
+We also put `corpus/dm.pdf` in the repo. The book is CC BY-NC-ND: sharing it unchanged, with credit, for non-commercial use is allowed.
+
 ## Proposition chunking: what we know so far
 
 - Source: the Dense X Retrieval paper (arXiv 2312.06648). An LLM rewrites a passage into small, self-contained facts. The paper reports that retrieving by proposition beats retrieving by passage or sentence for the same word budget.
@@ -353,7 +374,8 @@ What the numbers say:
 
 ## What is still open
 
-- **Load time.** 311 to 443 seconds for 700 pages. Chunking takes seconds. The next step is a cache of the parsed pages.
-- **"Semantic" and "Proposition"** raise `NotImplementedError`. Semantic needs an embedding model. The search says Recursive often gives better end-to-end answers than Semantic, so it is not urgent.
-- **Page headers and footers** are still in the text of every page.
+- **Proposition speed.** About 37 s for each passage on a free model. A whole-book run needs credit (Haiku) or a faster model.
+- **Retrieval quality.** We never measured Semantic or Proposition on real questions. We only checked that the chunks are exact and the facts read well.
+- **Mid-page footers** on pages 636 and 682 stay, because the cleaner only looks at the page edges.
 - **Equations** lose some symbols (`pymupdf4llm` writes them as "picture text").
+- Closed since the first version: the page cache, header and footer cleaning, Semantic, hierarchy, and Proposition.

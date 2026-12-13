@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import NamedTuple, Protocol
+from typing import Callable, NamedTuple, Protocol
 
 from chonkie import SemanticChunker
 from langchain_text_splitters import CharacterTextSplitter
@@ -7,9 +7,18 @@ from langchain_text_splitters.character import RecursiveCharacterTextSplitter
 from langchain_text_splitters.nltk import NLTKTextSplitter
 
 from cleaning import drop_repeated_lines
-from configs import ChunkConfig, CharConfig, FixedConfig, HierarchicalConfig, SemanticConfig, TokenBasedConfig
+from configs import (
+    CharConfig,
+    ChunkConfig,
+    FixedConfig,
+    HierarchicalConfig,
+    PropositionConfig,
+    SemanticConfig,
+    TokenBasedConfig,
+)
 from loaders import CACHE_DIR, load_pdf_cached
 from models import Chunk, Page
+from propositions import OpenRouterExtractor
 
 
 class Piece(NamedTuple):
@@ -69,6 +78,22 @@ class HierarchicalSplitter:
                 start = None if parent.start is None or child.start is None else parent.start + child.start
                 pieces.append(Piece(child.text, start, parent=parent_index))
         return pieces
+
+
+class PropositionSplitter:
+    """Cuts the page into passages, then turns each passage into facts.
+    The facts are rewritten text, so they have no position. The page and section stay."""
+
+    def __init__(self, passages: Splitter, extract: Callable[[str], list[str]]) -> None:
+        self._passages = passages
+        self._extract = extract
+
+    def split(self, text: str) -> list[Piece]:
+        return [
+            Piece(fact, None)
+            for passage in self._passages.split(text)
+            for fact in self._extract(passage.text)
+        ]
 
 
 def _char_splitter(config: CharConfig) -> _SplitsText:
@@ -137,6 +162,9 @@ def build_splitter(config: ChunkConfig) -> Splitter:
                 chunk_size = config.max_tokens,
                 chunk_overlap = config.overlap_tokens,
             ))
+        case PropositionConfig():
+            passages = CharConfig(method="Recursive", max_chars=config.passage_max_chars)
+            return PropositionSplitter(build_splitter(passages), OpenRouterExtractor(config.model))
         case SemanticConfig():
             # A chunk ends where the meaning changes. max_tokens is the largest chunk allowed
             return SemanticSplitter(SemanticChunker(

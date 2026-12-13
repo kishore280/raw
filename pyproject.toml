@@ -8,6 +8,8 @@ version = "1.0.0"
 requires-python = ">=3.13"
 dependencies = [
     "chonkie[semantic]",
+    "httpx",
+    "python-dotenv",
     "langchain-text-splitters",
     "nltk",
     "pydantic",
@@ -21,7 +23,7 @@ dependencies = [
 dev = ["pytest", "pyright"]
 
 [tool.setuptools]
-py-modules = ["chunking", "cleaning", "configs", "loaders", "models"]
+py-modules = ["chunking", "cleaning", "configs", "loaders", "models", "propositions"]
 
 [tool.pytest.ini_options]
 addopts = "-v -rA"

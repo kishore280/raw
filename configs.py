@@ -6,7 +6,6 @@ DEFAULT_EMBEDDING_MODEL = "minishlab/potion-base-32M"  # small static model, run
 
 # A new type only where the data is different. Names carry the unit:
 # *_chars count characters, *_tokens count tokens.
-# "Proposition" (an LLM rewrites the text into facts) is not written, so it is not a method yet.
 # Sliding window means just increase overlap
 
 
@@ -70,4 +69,12 @@ class SemanticConfig(_Frozen):
     embedding_model: str = DEFAULT_EMBEDDING_MODEL
 
 
-ChunkConfig = FixedConfig | CharConfig | HierarchicalConfig | TokenBasedConfig | SemanticConfig
+class PropositionConfig(_Frozen):
+    """A model on OpenRouter rewrites each passage as short, self-contained facts. The key is in OPENROUTER_API_KEY."""
+
+    method: Literal["Proposition"] = "Proposition"
+    passage_max_chars: int = Field(default=1500, gt=0)  # one model call per passage
+    model: str = "anthropic/claude-haiku-5.5"
+
+
+ChunkConfig = FixedConfig | CharConfig | HierarchicalConfig | TokenBasedConfig | SemanticConfig | PropositionConfig
