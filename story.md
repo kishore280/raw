@@ -72,7 +72,7 @@ A web search also found a LangChain issue (#41190): `add_start_index` gives the 
 
 ## The fixes
 
-**Fix 1. We find the position ourselves** (`chunking.py`, `chunk_page`):
+**Fix 1. We find the position ourselves** (`chunking/splitters.py`, `chunk_page`):
 
 ```python
 cursor = 0
@@ -86,7 +86,7 @@ for text in splitter.split_text(page.text):
 - Identical chunks get their own position, because the search moves forward.
 - `add_start_index` is gone from all splitters.
 
-**Fix 2. We remove the empty paragraphs** (`loaders.py`, `collapse_blank_lines`):
+**Fix 2. We remove the empty paragraphs** (`chunking/loaders.py`, `collapse_blank_lines`):
 
 ```python
 re.sub(r"\n{3,}", "\n\n", text)
@@ -235,7 +235,7 @@ The first version of Semantic was a patch, and we said so:
 
 1. **Splitters return positions.** A splitter has one method, `split(text) -> list[Piece]`, where `Piece` is `(text, start)`. Chonkie gives its own positions. LangChain splitters return strings only, so `LocatingSplitter` finds the positions, in one place. `chunk_page` is now a plain loop.
 2. **Paragraph keeps the original text.** The separator is the regex `\n{2,}` with `keep_separator="end"`, so any run of blank lines stays with its paragraph and the pieces join back into the exact page text. `collapse_blank_lines` is deleted. `Page.text` is exactly what the parser gave.
-3. **One config type per method** (`configs.py`): `FixedConfig`, `FixedOverlapConfig`, `TokenBasedConfig`, `SentenceConfig`, `ParagraphConfig`, `RecursiveConfig`, `SemanticConfig`. All forbid unknown fields, so `FixedConfig(overlap_chars=2)` cannot be written. `parse_config(dict)` picks the type from `"method"` for config that comes from a file.
+3. **One config type per method** (`chunking/configs.py`): `FixedConfig`, `FixedOverlapConfig`, `TokenBasedConfig`, `SentenceConfig`, `ParagraphConfig`, `RecursiveConfig`, `SemanticConfig`. All forbid unknown fields, so `FixedConfig(overlap_chars=2)` cannot be written. `parse_config(dict)` picks the type from `"method"` for config that comes from a file.
 4. **Hard-coded values are fields.** `SemanticConfig` has `similarity_threshold`, `min_sentences`, and `embedding_model`.
 5. **Names carry units.** `max_chars` and `overlap_chars` count characters. `max_tokens` and `overlap_tokens` count tokens.
 6. **"Proposition" is not a type.** It is not written, so asking for it is an error when the config is parsed, not a `NotImplementedError` later.
@@ -252,7 +252,7 @@ Rule we used: make a new type only when the data is different.
 - `parse_config`, the `TypeAdapter`, and the discriminated union were deleted. `ChunkConfig` is a plain union of the 4 classes.
 - `build_splitter` matches on the class. For `CharConfig` it calls `_char_splitter`, which matches on `config.method`. Pyright still reports a missing case, because `method` is a `Literal`.
 - Safety is the same: `CharConfig(method="Fixed", ...)`, `"Token-Based"`, `"Semantic"`, `"Proposition"`, and unknown names are all rejected. `FixedConfig(overlap_chars=2)` still cannot be written.
-- Lines: `configs.py` 85 to 56, `chunking.py` 141 to 140, `test_chunking.py` 347 to 326.
+- Lines: `chunking/configs.py` 85 to 56, `chunking/splitters.py` 141 to 140, `tests/test_chunking.py` 347 to 326.
 - 60 tests pass. Pyright shows 0 errors.
 
 ## The cache and the page header and footer
@@ -301,7 +301,7 @@ Whole book (700 pages), checked for nesting, exact slices, and missing parents:
 The check above showed that the layout model's header/footer switch is not reliable. So:
 
 - `load_pdf` and `load_pdf_cached` now keep the raw text by default (`keep_header_footer=True`). The cache holds raw pages. The layout switch is still available (`False`).
-- `cleaning.py` has `drop_repeated_lines(pages, edge_lines=2, min_pages=5)`. A line in the first or last two lines of a page, whose text (digits turned into `#`, and a leading `>` or `-` ignored) repeats on at least 5 pages, is page furniture. Only those lines go. Headings (`#...`) and parser markers (`<!--...`) are never dropped, because they are content even when they repeat. `chunk_pdf` runs this step after loading (`drop_page_furniture=True`).
+- `chunking/cleaning.py` has `drop_repeated_lines(pages, edge_lines=2, min_pages=5)`. A line in the first or last two lines of a page, whose text (digits turned into `#`, and a leading `>` or `-` ignored) repeats on at least 5 pages, is page furniture. Only those lines go. Headings (`#...`) and parser markers (`<!--...`) are never dropped, because they are content even when they repeat. `chunk_pdf` runs this step after loading (`drop_page_furniture=True`).
 - Why it is safer: the cache is never changed, and the rule can change in a moment, with no new parse. A page that holds one lone title stays, because that line repeats nowhere.
 - Measured on the whole book: the copyright line was on 623 pages. After the step it is left on 3: page 4 (the book's own copyright notice, which is real content), and pages 636 and 682 (the footer sits in the middle of the page, where an edge-only rule does not look). No page became empty. The title, the dedication, and `appendices` are intact.
 - What we learned while writing it:
@@ -379,3 +379,9 @@ What the numbers say:
 - **Mid-page footers** on pages 636 and 682 stay, because the cleaner only looks at the page edges.
 - **Equations** lose some symbols (`pymupdf4llm` writes them as "picture text").
 - Closed since the first version: the page cache, header and footer cleaning, Semantic, hierarchy, and Proposition.
+
+## Fix 10: the code moved into a package
+
+The six modules now live in the `chunking/` package, and the tests live in `tests/`. `chunking.py` became `chunking/splitters.py`. The old names in the text above (`chunking.py`, `loaders.py`, ...) were updated to the new paths.
+
+One trap: the tests found the book with `Path(__file__).parent`. After the move, that points at `tests/`, so the real-book tests would have been skipped with no error. We changed it to `.parent.parent` and checked that 0 tests are skipped.
