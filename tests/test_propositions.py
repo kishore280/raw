@@ -2,10 +2,10 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from chunking import PropositionSplitter, build_splitter, chunk_page, leaves
-from configs import CharConfig, PropositionConfig
-from models import Page
-from propositions import OpenRouterExtractor
+from chunking.splitters import PropositionSplitter, build_splitter, chunk_page, leaves
+from chunking.configs import CharConfig, PropositionConfig
+from chunking.models import Page
+from chunking.propositions import OpenRouterExtractor
 
 
 def fake_extract(passage: str) -> list[str]:
@@ -38,7 +38,7 @@ def test_config_has_no_overlap_setting():
 
 
 def test_extractor_needs_a_key(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr("propositions.load_dotenv", lambda: None)
+    monkeypatch.setattr("chunking.propositions.load_dotenv", lambda: None)
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     with pytest.raises(RuntimeError, match="OPENROUTER_API_KEY"):
         OpenRouterExtractor("some/model")

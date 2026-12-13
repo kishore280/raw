@@ -23,9 +23,10 @@ dependencies = [
 dev = ["pytest", "pyright"]
 
 [tool.setuptools]
-py-modules = ["chunking", "cleaning", "configs", "loaders", "models", "propositions"]
+packages = ["chunking"]
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 addopts = "-v -rA"
 
 [tool.pyright]

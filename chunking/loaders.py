@@ -7,7 +7,7 @@ import pymupdf
 import pymupdf4llm
 from pydantic import TypeAdapter, ValidationError
 
-from models import Page
+from chunking.models import Page
 
 TocEntry = tuple[int, str, int]  # (level, title, page number starting at 1)
 

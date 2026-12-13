@@ -2,11 +2,11 @@ from pathlib import Path
 
 import pytest
 
-from cleaning import drop_repeated_lines
-from loaders import load_pdf_cached
-from models import Page
+from chunking.cleaning import drop_repeated_lines
+from chunking.loaders import load_pdf_cached
+from chunking.models import Page
 
-BOOK = Path(__file__).parent / "corpus" / "dm.pdf"
+BOOK = Path(__file__).parent.parent / "corpus" / "dm.pdf"
 FOOTER = "(c) 2022 Some Press, shared under a license. 2026-09-20 16:57:35"
 WORDS = ["apple", "river", "stone", "cloud", "tiger", "maple", "quartz", "ember", "lotus", "falcon"]
 
@@ -85,7 +85,7 @@ def test_a_short_document_is_left_alone():
 @pytest.mark.skipif(not BOOK.exists(), reason="corpus/dm.pdf not found")
 def test_real_book_loses_its_footers_and_no_page_becomes_empty():
     needle = "Massachusetts Institute of Technology"
-    raw = load_pdf_cached(BOOK, Path(__file__).parent / ".cache")
+    raw = load_pdf_cached(BOOK, Path(__file__).parent.parent / ".cache")
     cleaned = drop_repeated_lines(raw)
     left = [c.number for c in cleaned if needle in c.text]
     print("pages that still have the notice:", left, "of", sum(needle in p.text for p in raw))

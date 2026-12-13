@@ -1,7 +1,7 @@
 import re
 from collections import Counter
 
-from models import Page
+from chunking.models import Page
 
 _NUMBERS = re.compile(r"\d+")
 _LINE_MARKER = re.compile(r"^[>\-*\s]+")  # quote or list marker that the parser puts before a line

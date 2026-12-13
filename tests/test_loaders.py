@@ -3,12 +3,12 @@ from pathlib import Path
 import pymupdf
 import pytest
 
-import loaders
-from chunking import chunk_pdf
-from configs import CharConfig
-from loaders import load_pdf, load_pdf_cached, sections_by_page
+from chunking import loaders
+from chunking.splitters import chunk_pdf
+from chunking.configs import CharConfig
+from chunking.loaders import load_pdf, load_pdf_cached, sections_by_page
 
-BOOK = Path(__file__).parent / "corpus" / "dm.pdf"
+BOOK = Path(__file__).parent.parent / "corpus" / "dm.pdf"
 
 
 # ---- sections_by_page: no PDF needed ----

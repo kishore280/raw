@@ -6,8 +6,8 @@ from langchain_text_splitters import CharacterTextSplitter
 from langchain_text_splitters.character import RecursiveCharacterTextSplitter
 from langchain_text_splitters.nltk import NLTKTextSplitter
 
-from cleaning import drop_repeated_lines
-from configs import (
+from chunking.cleaning import drop_repeated_lines
+from chunking.configs import (
     CharConfig,
     ChunkConfig,
     FixedConfig,
@@ -16,9 +16,9 @@ from configs import (
     SemanticConfig,
     TokenBasedConfig,
 )
-from loaders import CACHE_DIR, load_pdf_cached
-from models import Chunk, Page
-from propositions import OpenRouterExtractor
+from chunking.loaders import CACHE_DIR, load_pdf_cached
+from chunking.models import Chunk, Page
+from chunking.propositions import OpenRouterExtractor
 
 
 class Piece(NamedTuple):

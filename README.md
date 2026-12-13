@@ -15,14 +15,16 @@ pip install -e . --group dev
 python -c "import nltk; nltk.download('punkt_tab')"   # the Sentence method needs this data
 ```
 
-Put your PDF at `corpus/dm.pdf`. The tests that use the real book are skipped when it is missing. The `corpus/` folder is not in git.
+The book is at `corpus/dm.pdf`. The tests that use the real book are skipped when it is missing.
+
+The code is the `chunking/` package: `splitters` (chunk a PDF), `configs`, `loaders`, `cleaning`, `models`, `propositions`. The tests are in `tests/`.
 
 ## Use
 
 ```python
 from pathlib import Path
-from chunking import chunk_pdf
-from configs import CharConfig
+from chunking.configs import CharConfig
+from chunking.splitters import chunk_pdf
 
 chunks = chunk_pdf(Path("corpus/dm.pdf"), CharConfig(method="Recursive", max_chars=1000, overlap_chars=100))
 chunks[0]  # Chunk(id='p1-0', text=..., page_number=1, section=None, start_index=0)
@@ -32,7 +34,7 @@ The first run parses the PDF (minutes for a book). The pages are cached in `.cac
 
 ## Methods
 
-One config type for each kind of method (see `configs.py`):
+One config type for each kind of method (see `chunking/configs.py`):
 
 - `FixedConfig`: fixed size, no overlap
 - `CharConfig(method=...)`: `"Fixed-Overlap"`, `"Sentence"`, `"Paragraph"`, `"Recursive"`

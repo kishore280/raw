@@ -2,9 +2,23 @@ import pytest
 import tiktoken
 from pydantic import ValidationError
 
-from chunking import LocatingSplitter, Piece, build_splitter, chunk_page, chunk_pages, leaves
-from configs import ChunkConfig, CharConfig, FixedConfig, HierarchicalConfig, SemanticConfig, TokenBasedConfig
-from models import Chunk, Page
+from chunking.configs import (
+    CharConfig,
+    ChunkConfig,
+    FixedConfig,
+    HierarchicalConfig,
+    SemanticConfig,
+    TokenBasedConfig,
+)
+from chunking.models import Chunk, Page
+from chunking.splitters import (
+    LocatingSplitter,
+    Piece,
+    build_splitter,
+    chunk_page,
+    chunk_pages,
+    leaves,
+)
 
 
 def chunks_of(text: str, config: ChunkConfig) -> list[Chunk]:
